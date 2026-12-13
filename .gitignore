@@ -1,0 +1,5 @@
+node_modules/
+/dist/KAGENUI.html
+/dist/*.png
+/dist/*.webp
+/dist/*.mp3

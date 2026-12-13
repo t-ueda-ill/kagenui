@@ -1,0 +1,110 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1,viewport-fit=cover"><title>影縫い | KAGENUI</title><meta name=description content="索敵から始まる2対2のカラクリ決闘。5機と3つの戦場から選び、影糸を操る。"><meta name=theme-color content="#0c0d15">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c0d15;color:#fff4db;font:16px system-ui,sans-serif;overflow:hidden;user-select:none;touch-action:none}canvas,#ui,#menu,#veil{position:fixed;inset:0;width:100%;height:100%}#menu{background:linear-gradient(90deg,#0809135c,transparent 65%),url(key.png) center/cover}main{position:absolute;left:8%;top:50%;transform:translateY(-50%);width:min(34vw,430px)}h1{font:900 min(10vw,18vh) 'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif;letter-spacing:-.09em;margin:0 0 .1em;line-height:1.15;transform:skew(-9deg);white-space:nowrap;text-shadow:0 5px 20px #0008}
+small{color:#ffbe6e;font:bold 13px monospace;letter-spacing:.32em}#en{display:flex;align-items:center;gap:16px;font:bold min(1.3vw,2.6vh) Georgia;letter-spacing:.65em;margin:8px 0 6vh}#en:after,#en:before{content:'';height:1px;flex:1;background:#ffc883}
+button,a{cursor:pointer;font:700 17px system-ui;letter-spacing:.08em;color:inherit;background:#101320db;border:1px solid #ffebc672;padding:13px 20px;display:flex;gap:15px;align-items:center;justify-content:center;text-decoration:none}main button{width:85%;margin:12px 0;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);border-inline:none;padding:clamp(9px,2vh,21px)}button:hover,a:hover{filter:brightness(1.3);color:#ffc875}button:active{transform:scale(.96)}.hot{color:white;background:linear-gradient(110deg,#c42512,#ff531c);border-color:#ff9850}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}#help{background:none;border:none;font-size:15px}#sound{position:absolute;right:3%;top:4%;border-radius:50%;padding:12px}#veil{background:#090914b8;display:grid;place-items:center;backdrop-filter:blur(7px)}[hidden]{display:none!important}article{width:min(92%,510px);max-height:94dvh;overflow:auto;background:#13141ff7;border-top:3px solid #f54;padding:24px;touch-action:pan-y}article>*{margin:10px 0;width:100%}p{line-height:1.75;color:#ede4d7}textarea{background:#080a12;color:white;padding:10px;font-size:16px;user-select:text}b{color:#ffb461}article button,a{font-size:16px;padding:10px}#ui{touch-action:none}
+@media(orientation:portrait){#menu{background:linear-gradient(transparent 32%,#080912 74%),url(key.png) 78% top/auto 69% no-repeat}main{left:10%;width:80%;top:auto;bottom:4%;transform:none;text-align:center}main button{width:100%}h1{font-size:21vw}#en{font-size:14px;margin-bottom:3vh}}
+@media(max-height:540px){main{width:36vw}main button{margin:6px 0;padding:7px}#en{margin-bottom:10px}}
+article:has(.portraits){width:min(94vw,780px);padding:16px 24px}
+.portraits,.arenas{display:flex;gap:8px}.portraits button,.arenas button{flex:1;min-width:0;padding:0;letter-spacing:.02em}
+.portraits button{height:clamp(130px,28vh,290px);background-image:url(roster.png);background-size:400% auto;align-items:end;filter:brightness(.63);border-color:#494557}
+.portraits span{width:100%;font:bold 22px serif;padding:24px 0 10px;background:linear-gradient(transparent,#090816)}
+.portraits button[aria-pressed=true],.portraits button:hover{border:2px solid var(--t);color:var(--t);filter:none}
+.arenas button{padding:12px 0;background:linear-gradient(125deg,#742318,#2b141d)}
+.arenas button:nth-child(2){background:linear-gradient(125deg,#176182,#131b40)}
+.arenas button:last-child{background:linear-gradient(125deg,#af310b,#260d25)}
+.arenas button[aria-pressed=true]{border:2px solid #ffcd82;color:#ffcd82}
+#bio,#rule{line-height:1.65}#rule{color:#dfd2c2;font-size:14px}
+@media(max-width:600px){article:has(.portraits){padding:10px}.portraits button{height:37vw}.portraits,.arenas{gap:4px}.arenas button{font-size:14px}#bio{font-size:15px}}
+@media(max-height:520px){article:has(.portraits){display:grid;grid-template-columns:1.3fr 1fr;gap:7px}.portraits{grid-row:1/4}.portraits button{height:21vw}.arenas{grid-column:1}.arenas button{font-size:14px}article:has(.portraits)>*{margin:0}#bio{font-size:14px}#rule{grid-column:1;grid-row:5}article:has(.portraits)>button{grid-column:2}}
+#showroom{position:fixed;inset:0;touch-action:none;cursor:grab;background:linear-gradient(#100d23aa,transparent 22%,transparent 74%,#0b091bee)}
+#showroom div{position:absolute;display:flex;justify-content:center;gap:6px;left:0;right:0}
+#castList{top:3%}#motions{bottom:2%}#showroom button{padding:9px clamp(5px,1.7vw,26px);font-size:clamp(14px,2vw,17px)}
+#showroom [aria-pressed=true]{background:#d33b18;color:white;border-color:#ffb769}
+@media(max-height:520px){#showroom button{padding-block:5px}}
+.portraits em{display:block;font:700 14px system-ui;margin-top:4px;color:#ffdfac}
+.portraits span{background:linear-gradient(transparent,#090816 78%)}
+#showroom{background:linear-gradient(#090a1538,transparent 18%,transparent 82%,#0b091b55)}
+@media(max-width:500px){.portraits em{font-size:12px}.portraits span{font-size:17px}}
+#switcher{top:3%;justify-content:flex-end!important;right:3%!important;left:auto!important}
+#switcher button{font-size:14px;padding:10px 12px}
+#blueprint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(97vw,108vh);aspect-ratio:1.5;background-size:200% 200%;box-shadow:0 0 0 1px #c59c66,0 5px 35px #10081788}
+@media(max-width:1160px){#switcher{top:10%;right:0!important;left:0!important;justify-content:center!important}#switcher button{padding:5px 12px}#blueprint{width:min(97vw,94vh);top:52%}}
+@media(max-height:560px){#switcher{left:auto!important;right:1%!important;top:21%;flex-direction:column;z-index:2}#switcher button{padding:6px}#blueprint{width:min(74vw,103vh)}}
+@media(max-width:430px){#motions button{font-size:13px;padding-inline:4px}#motions{gap:3px!important}}
+.portraits button:nth-child(5){background-image:url(sakura.webp);background-size:cover;background-position:center 38% !important}.portraits button{height:clamp(105px,24vh,235px)}@media(max-width:600px){.portraits span{font-size:16px}.portraits em{font-size:11px}.portraits button{height:30vw}}
+
+:focus-visible{outline:3px solid #fff1b2;outline-offset:3px}
+main button:focus-visible{box-shadow:inset 0 0 0 2px #fff1b2}
+#tagline{font-size:clamp(12px,1.6vw,17px);margin:0 0 .65em;line-height:1.45;color:#fff3df;text-shadow:0 2px 4px #170c0e}
+#en{margin-bottom:clamp(12px,3vh,30px)}
+article{padding:clamp(14px,3vw,24px);overscroll-behavior:contain;scrollbar-color:#da814f #242031}
+article h2#panel-title{letter-spacing:.055em;font-size:clamp(20px,4vw,27px)}
+article button,.arenas button{min-height:44px}
+article .briefing{background:#251e2f;border-left:3px solid #ffaf83;padding:.55em 1em;margin:.5em 0 .85em}
+.briefing b,.briefing strong{color:#ffce8c}
+.briefing ol{padding-left:1.5em;margin:.35em 0;line-height:1.6}
+.briefing li+li{margin-top:.35em}
+article details{padding:.55em .7em;border:1px solid #756175;border-radius:4px}article summary{cursor:pointer;color:#ffd4a5;line-height:1.65}article details p{margin:.45em 0}
+#sound{right:max(3%,env(safe-area-inset-right));top:max(4%,env(safe-area-inset-top))}
+@media (orientation:portrait){main{width:80%;left:10%;bottom:max(4%,env(safe-area-inset-bottom))}main button{min-height:44px}}
+@media (max-height:530px){#tagline{margin:0}.portraits span{padding-block:12px 5px}}
+@media (max-width:430px){.arenas button{padding-inline:3px}.portraits span{font-size:13px}.portraits em{font-size:10px}}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.hot{box-shadow:none}}
+
+.rosterDetails{font-size:14px}
+.rosterDetails #bio,.rosterDetails #rule{margin-top:.5em}
+@media(max-height:530px) and (orientation:landscape){
+ article:has(.portraits){display:flex;flex-direction:column;gap:5px;padding:8px 12px}
+ article:has(.portraits)>*{flex:none}
+ article:has(.portraits) h2{font-size:17px}
+ .portraits button{height:clamp(52px,23dvh,118px);min-height:44px}
+ .portraits span{font-size:14px;padding:6px 2px 3px;line-height:1.1}
+ .portraits em{font-size:11px;margin-top:2px;white-space:nowrap}
+ article:has(.portraits)>button,.arenas button{min-height:38px;font-size:13px;padding:5px}
+ .rosterDetails{padding:.25em .6em}
+}
+
+.build-tag{display:inline-block;margin-left:.8em;padding:.13em .35em;border:1px solid #f7c98599;color:#ffebb9;background:#272132ee;font-size:11px;letter-spacing:.07em;vertical-align:middle}
+.menu-guides{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px;width:min(100%,270px);margin-top:4px;vertical-align:top}
+#help,#inputsHelp{display:flex;width:100%;min-height:42px;margin:0;padding:7px 6px;gap:7px;clip-path:none;border-radius:6px;border:1px solid #ffeead55;background:#131728dd;font-size:14px;line-height:1.25;white-space:nowrap}
+.menu-guides svg{width:17px;height:17px;flex:0 0 17px}
+@media (max-width:650px){#help,#inputsHelp{font-size:12px;gap:4px}}
+@media (max-width:510px) and (orientation:landscape){.menu-guides svg{display:none}}
+
+[data-pad-focus]{outline:3px solid #a7f9ff!important;outline-offset:1px!important;box-shadow:inset 0 0 0 2px #b2ffff9c!important}
+.center-help{padding:.6em 1em;background:#3b2b24;color:#fff0cd;border-left:3px solid #ffd17b}
+kbd{padding:.08em .35em;border:1px solid #d2a86b;border-radius:4px;background:#241a27;color:#fff4d6;font:700 .92em system-ui;white-space:nowrap}
+article:has(.input-sheet){width:min(94vw,690px)}
+.input-sheet{overflow:auto;max-height:55dvh;background:#181829}
+.input-sheet table{border-collapse:collapse;width:100%;line-height:1.35;font-size:clamp(12px,1.9vw,15px)}
+.input-sheet th,.input-sheet td{padding:.45em .55em;text-align:left;border-bottom:1px solid #ffffff24}
+.input-sheet thead th{position:sticky;top:0;background:#25233a;z-index:1}
+.featured-input{background:#51402a;color:#fff0cb}
+.input-note{font-size:.9rem;color:#e1d4e7}
+@media (max-height:410px){.input-sheet{max-height:44dvh}}
+
+article:has(.tactical-overview){width:min(94vw,565px)}
+.map-facts{display:flex;flex-wrap:wrap;gap:.35em .9em;align-items:baseline;font-size:13px}
+.map-facts b{font-size:17px}
+.tactical-overview{display:block;width:min(100%,49dvh);height:auto;aspect-ratio:1;margin:.4rem auto;background:#100f1e;border:1px solid #68617a}
+.tactical-overview .map-border{fill:#1c2238;stroke:#b2acc5;stroke-width:.65px}
+.map-grid{fill:none;stroke:#8294b8;stroke-width:.28px}
+.map-terrain{fill:#bec9e4;stroke:#f0dbb3;stroke-width:.23px}
+.map-sight{fill:#52d7ea12;stroke:#6ee6ef;stroke-width:.3px;stroke-dasharray:1.2 1}
+.map-self{fill:white;stroke:#10132b;stroke-width:.65px}
+.map-ally{fill:#75ffe6;stroke:#11122b;stroke-width:.6px}
+.map-target{fill:#ff725c;stroke:#492020;stroke-width:.55px}
+.map-echo{fill:none;stroke:#ffbf72;stroke-width:.7px;stroke-dasharray:.85 .4}
+.map-ruler{stroke:#fff3cb;stroke-width:.55px;fill:none}
+.tactical-overview text{fill:#fff4d6;stroke:none;font-size:4px;font-weight:700}
+.map-key{font-size:12px;line-height:1.5}
+</style>
+<img hidden id=sakura src="sakura.webp" alt=""><img hidden id=art src="roster.png" alt=""><img id=horizon hidden src="sky.png" alt=""><canvas id=backdrop></canvas><canvas id=world></canvas><canvas id=ui aria-label="カラクリ決闘の操作と戦況"></canvas>
+<div id=menu><main><small>2 ON 2　／　カラクリ決闘</small><span class="build-tag">拡張マップ版</span><h1>影縫い</h1><div id=en>KAGENUI</div><p id=tagline>先に見つけ、先に動く。影糸で結ぶ二対二。</p>
+<button class=hot id=npc aria-haspopup=dialog><svg viewBox="0 0 24 24"><path d="M3 3l7 4h4l7-4-1 12-8 6-8-6zM6 10l4 3-3-1m11-2-4 3 3-1M11 17h2"/></svg>NPC対戦</button>
+<button id=online aria-haspopup=dialog><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6h16M4 18h16"/></svg>オンライン対戦</button>
+<div class=menu-guides><button id=help aria-haspopup=dialog><svg aria-hidden=true viewBox="0 0 24 24"><path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 0-5-2-10 0zM12 6v13"/></svg>作戦ガイド</button><button id=inputsHelp aria-haspopup=dialog><svg aria-hidden=true viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h1m3 0h1m3 0h2M7 13h1m3 0h1m3 0h2m-8 3h6"/></svg>操作一覧</button></div></main>
+<button id=sound aria-label=音声></button></div>
+<div id=veil hidden><article id=panel role=dialog aria-modal=true aria-labelledby=panel-title tabindex=-1></article></div>
+<div hidden id=showroom></div><script src="t.js"></script><script src="gamepad.js"></script><script src="game.js"></script></html>
