@@ -1,4 +1,4 @@
-<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1,viewport-fit=cover"><title>影縫い | KAGENUI</title><meta name=description content="索敵から始まる2対2のカラクリ決闘。5機と3つの戦場から選び、影糸を操る。"><meta name=theme-color content="#0c0d15">
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1,viewport-fit=cover"><title>影縫い | KAGENUI</title><meta name=description content="索敵から始まる2対2のカラクリ決闘。5機と3つの戦場、15の作戦を収録。"><meta name=theme-color content="#0c0d15">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c0d15;color:#fff4db;font:16px system-ui,sans-serif;overflow:hidden;user-select:none;touch-action:none}canvas,#ui,#menu,#veil{position:fixed;inset:0;width:100%;height:100%}#menu{background:linear-gradient(90deg,#0809135c,transparent 65%),url(key.png) center/cover}main{position:absolute;left:8%;top:50%;transform:translateY(-50%);width:min(34vw,430px)}h1{font:900 min(10vw,18vh) 'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif;letter-spacing:-.09em;margin:0 0 .1em;line-height:1.15;transform:skew(-9deg);white-space:nowrap;text-shadow:0 5px 20px #0008}
 small{color:#ffbe6e;font:bold 13px monospace;letter-spacing:.32em}#en{display:flex;align-items:center;gap:16px;font:bold min(1.3vw,2.6vh) Georgia;letter-spacing:.65em;margin:8px 0 6vh}#en:after,#en:before{content:'';height:1px;flex:1;background:#ffc883}
@@ -99,12 +99,36 @@ article:has(.tactical-overview){width:min(94vw,565px)}
 .map-ruler{stroke:#fff3cb;stroke-width:.55px;fill:none}
 .tactical-overview text{fill:#fff4d6;stroke:none;font-size:4px;font-weight:700}
 .map-key{font-size:12px;line-height:1.5}
+#graphics{position:absolute;right:calc(max(3%,env(safe-area-inset-right)) + 58px);top:max(4%,env(safe-area-inset-top));border-radius:50%;padding:12px}
+.visual-options h3{margin:12px 0 6px;font-size:16px;color:#ffc883}
+.visual-options div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.visual-options button{min-height:44px;font-size:clamp(12px,3.5vw,15px);padding:8px 2px;letter-spacing:0;border-radius:4px}
+.visual-options button[aria-pressed=true]{border:2px solid #ffd485;background:#533625;color:#ffeac5;text-decoration:underline;text-underline-offset:4px}
+.visual-options p{margin:7px 0;font-size:14px;line-height:1.55}
+#graphic-state{color:#91efe0;border-top:1px solid #ffefca42;padding-top:8px}
+@media(max-height:470px){article:has(.visual-options){padding:8px 14px}.visual-options h3,.visual-options p,article:has(.visual-options)>*{margin:4px 0}.visual-options p{font-size:13px}}
+
+article:has(.op-list),article:has(.op-fits),article:has(.op-free){width:min(94vw,650px)}
+.ops-meta{color:#e5d7b5;font-size:.91rem;line-height:1.45}
+.ops-chapters,.op-fits{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ops-chapters button,.op-fits button{flex:1;min-width:44px;min-height:44px;letter-spacing:0;padding:5px;font-size:14px}
+.op-fits h3{flex-basis:100%;margin:2px 0;color:#f9dfb0;font-size:14px}
+.ops-chapters [aria-pressed=true],.op-fits [aria-pressed=true]{background:#663624;color:#fff0bd;border-color:#ffcc85}
+.op-list{display:grid;gap:7px}.op-list button{justify-content:space-between;text-align:left;min-height:60px;padding:8px 12px;gap:6px}
+.op-list button:disabled{opacity:.54;filter:none;cursor:default}
+.op-list small{display:block;letter-spacing:.02em;font-size:.73rem;margin-bottom:4px}
+.op-list em{font-size:.77rem;color:#ffd5a0;font-style:normal;white-space:nowrap}
+.op-free{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.op-free h3{font-size:.95rem}.op-free button{width:100%;margin:5px 0;font-size:.86rem;min-height:42px}
+@media(max-height:430px){main button{margin-block:4px;min-height:38px}main #en{margin-block:3px 6px}#tagline{margin-bottom:3px}}
 </style>
 <img hidden id=sakura src="sakura.webp" alt=""><img hidden id=art src="roster.png" alt=""><img id=horizon hidden src="sky.png" alt=""><canvas id=backdrop></canvas><canvas id=world></canvas><canvas id=ui aria-label="カラクリ決闘の操作と戦況"></canvas>
-<div id=menu><main><small>2 ON 2　／　カラクリ決闘</small><span class="build-tag">拡張マップ版</span><h1>影縫い</h1><div id=en>KAGENUI</div><p id=tagline>先に見つけ、先に動く。影糸で結ぶ二対二。</p>
-<button class=hot id=npc aria-haspopup=dialog><svg viewBox="0 0 24 24"><path d="M3 3l7 4h4l7-4-1 12-8 6-8-6zM6 10l4 3-3-1m11-2-4 3 3-1M11 17h2"/></svg>NPC対戦</button>
+<div id=menu><main><small>2 ON 2　／　カラクリ決闘</small><span class="build-tag">作戦拡張版</span><h1>影縫い</h1><div id=en>KAGENUI</div><p id=tagline>先に見つけ、先に動く。影糸で結ぶ二対二。</p>
+<button class=hot id=operations aria-haspopup=dialog><svg aria-hidden=true viewBox="0 0 24 24"><path d="M4 5h16v15H4zM8 9h8m-8 4h8m-8 4h5"/></svg>影の作戦録</button>
+<button id=npc aria-haspopup=dialog><svg viewBox="0 0 24 24"><path d="M3 3l7 4h4l7-4-1 12-8 6-8-6zM6 10l4 3-3-1m11-2-4 3 3-1M11 17h2"/></svg>NPC対戦</button>
 <button id=online aria-haspopup=dialog><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6h16M4 18h16"/></svg>オンライン対戦</button>
 <div class=menu-guides><button id=help aria-haspopup=dialog><svg aria-hidden=true viewBox="0 0 24 24"><path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 0-5-2-10 0zM12 6v13"/></svg>作戦ガイド</button><button id=inputsHelp aria-haspopup=dialog><svg aria-hidden=true viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h1m3 0h1m3 0h2M7 13h1m3 0h1m3 0h2m-8 3h6"/></svg>操作一覧</button></div></main>
+<button id=graphics aria-label="描画設定" title="描画設定" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
 <button id=sound aria-label=音声></button></div>
 <div id=veil hidden><article id=panel role=dialog aria-modal=true aria-labelledby=panel-title tabindex=-1></article></div>
-<div hidden id=showroom></div><script src="t.js"></script><script src="gamepad.js"></script><script src="game.js"></script></html>
+<div hidden id=showroom></div><script src="t.js"></script><script src="gamepad.js"></script><script src="operations.js"></script><script src="game.js"></script><script src="ops-ui.js"></script></html>

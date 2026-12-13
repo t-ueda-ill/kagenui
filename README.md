@@ -1,6 +1,6 @@
 # 影縫い / KAGENUI
 
-影糸で操るカラクリの2対2ブラウザーアクション。拡張マップ、索敵、PC・標準配列ゲームパッド操作を含む v23 のソースです。
+影糸で操るカラクリの2対2ブラウザーアクション。拡張マップ、索敵、PC・標準配列ゲームパッド操作を含む v24 のソースです。
 
 ## コードとテスト
 
@@ -13,6 +13,9 @@ node recon-test.cjs
 node controls-test.cjs
 node gamepad-test.cjs
 node release-test.cjs
+node operations-test.cjs
+node operations-engine-test.cjs
+node graphics-test.cjs
 ```
 
 ## ローカル起動とビルド

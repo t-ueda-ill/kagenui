@@ -144,15 +144,15 @@ function cutIn(){
  let {k,start}=cut,t=clock-start
  if(t>1.28){cut=null;return}
  let a=min(1,(t+.05)/.14,(1.28-t)/.19),width=min(W*.97,H*1.54),height=min(H*.245,width*.294),y=H*.258-height*.5
- let impact=max(0,1-t/.28)
+ let impact=reduceEffects()?0:max(0,1-t/.28)
  let dy=k===2?impact*sin(t*101)*height*.082:0
  ctx.save();ctx.translate(0,dy)
  if(impact>0){
  let g=ctx.createLinearGradient(0,0,0,H*.46)
  g.addColorStop(0,roles[k][5]);g.addColorStop(1,'transparent')
  ctx.globalAlpha=impact*.52;ctx.fillStyle=g;ctx.fillRect(0,0,W,H*.46);ctx.globalAlpha=1}
- stripe(k,-width*(1-a)**3,y,width,height,a,t,me)
- signature(k,width,height,y,t,a)
+ stripe(k,reduceEffects()?0:-width*(1-a)**3,y,width,height,a,reduceEffects()?.3:t,me)
+ if(!reduceEffects())signature(k,width,height,y,t,a)
  ctx.restore()
 }
 function soundIcon(){$('sound').setAttribute?.('aria-pressed',String(mute));$('sound').setAttribute?.('aria-label',mute?'音をオン':'音をオフ');$('sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z '+(mute?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8M19 5q7 7 0 14')+'"/></svg>'}soundIcon()
@@ -161,7 +161,73 @@ $('sound').onclick=()=>{
  try{localStorage.setItem('kagenui-muted-v1',mute?'1':'0')}catch{}
  mix();soundIcon();tone(660)
 }
+// Pixel budgets apply to the world only. The HUD, input, and visibility use CSS pixels.
+const graphicsStore='kagenui-graphics-v1'
+const presets=['auto','eco','high'],presetLabels=['自動','軽量','高精細']
+const motionQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+let graphics={preset:'auto',motion:'system'},graphicsClose=null,graphicsUpdate=null
+try{
+ const stored=JSON.parse(localStorage.getItem(graphicsStore))
+ if(presets.includes(stored?.preset))graphics.preset=stored.preset
+ if(['system','reduced','normal'].includes(stored?.motion))graphics.motion=stored.motion
+}catch{}
+const reduceEffects=()=>graphics.motion==='reduced'||(graphics.motion==='system'&&!!motionQuery?.matches)
+motionQuery?.addEventListener?.('change',()=>graphicsUpdate?.())
+function worldRatio(w,h,isGL){
+ const dpr=clamp(Number(devicePixelRatio)||1,.5,4)
+ const [ratio,pixels]=graphics.preset==='eco'?[min(.75,dpr),1152000]:
+  graphics.preset==='high'?[isGL?clamp(dpr,1.5,2):1.25,isGL?6220800:3240000]:
+  [isGL?min(1.5,dpr):1,isGL?3110400:2073600]
+ return min(ratio,Math.sqrt(pixels/max(1,w*h)),4096/max(1,w,h))
+}
+function graphicsMenu(fromPause=false){
+ const message=fromPause&&!paused?'<p>オンライン対戦は進行中です。</p>':''
+ const close=()=>{
+  graphicsClose=graphicsUpdate=null
+  veil.hidden=true
+  if(fromPause&&playing){pause();return}
+  $('graphics').focus?.({preventScroll:true})
+ }
+ dialog('描画設定',message+
+  '<section class="visual-options"><h3>画質</h3><div role="group" aria-label="画質">'+
+  presetLabels.map(label=>'<button type="button">'+label+'</button>').join('')+
+  '</div><p id="quality-desc"></p><h3>演出を抑える</h3><div role="group" aria-label="演出を抑える">'+
+  ['端末に従う','オン','オフ'].map(label=>'<button type="button">'+label+'</button>').join('')+
+  '</div><p>光の点滅と奥義の揺れを抑え、舞い散る花びらや雪を非表示にします。</p>'+
+  '<p id="graphic-state" role="status" aria-live="polite"></p></section>',[['戻る',close]])
+ graphicsClose=close
+ const buttons=[...panel.querySelectorAll('.visual-options button')]
+ const motions=['system','reduced','normal']
+ let persistence=''
+ graphicsUpdate=()=>{
+  const i=presets.indexOf(graphics.preset),j=motions.indexOf(graphics.motion)
+  buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i||n===j+3)))
+  $('quality-desc').textContent=[
+   '画面の大きさや解像度に合わせて描画します。',
+   '3Dの解像度と粒子の数を下げます。表示が重いときに。',
+   '輪郭をなめらかに描きます。処理に余裕のある端末向けです。'
+  ][i]
+  $('graphic-state').textContent='画質：'+presetLabels[i]+'　演出軽減：'+(reduceEffects()?'オン':'オフ')+persistence
+ }
+ buttons.forEach((b,n)=>b.onclick=()=>{
+  const old=graphics.preset
+  if(n<3)graphics.preset=presets[n]
+  else graphics.motion=motions[n-3]
+  try{localStorage.setItem(graphicsStore,JSON.stringify(graphics));persistence='　保存済み'}
+  catch{persistence='　この画面を閉じるまで有効です（保存不可）'}
+  if(old!==graphics.preset&&playing)resize()
+  graphicsUpdate();tone(490)
+ })
+ graphicsUpdate()
+}
+$('graphics').onclick=()=>graphicsMenu()
+document.addEventListener('keydown',e=>{
+ if(graphicsClose&&!veil.hidden&&e.code==='Escape'){
+  e.preventDefault();e.stopPropagation();graphicsClose()
+ }
+})
 function dialog(title,body,actions){
+ graphicsClose=graphicsUpdate=null
  if(title!=='操作一覧')controlSheetOpen=false
  if(!title.startsWith('戦場全図'))tacticalSheetOpen=false
  document.exitPointerLock?.();veil.hidden=false;panel.innerHTML='<h2 id="panel-title">'+title+'</h2>'+body
@@ -220,11 +286,12 @@ function tacticalOverview(){
  const known=chart(me).flatMap((p,j)=>p&&j%2!==me%2?[mark(p.x,p.z,p.live?2.1:1.7,p.live?'map-target':'map-echo')]:[]).join('')
  const party=[mark(players[me^2].x,players[me^2].z,2.1,'map-ally'),mark(players[me].x,players[me].z,2.8,'map-self')]
  const from=players[me],spawnDistance=90
+ const goals=operation?operationMarkers().map(a=>'<circle cx="'+a.x+'" cy="'+a.z+'" r="3.2" fill="none" stroke="'+a.color+'" stroke-width="1.1"/><text x="'+a.x+'" y="'+(a.z-5)+'" text-anchor="middle">'+a.label+'</text>').join(''):''
  return '<div class="map-facts"><b>'+side+' × '+side+' m</b><span>移動範囲は旧版の約10倍</span><span>敵側の出撃地点まで最低 '+spawnDistance+' m</span></div>'+
  '<svg class="tactical-overview" viewBox="-60 -60 120 120" role="img" aria-label="'+maps[stage][0]+'の全図。1マスは20メートル">'+
  '<rect class="map-border" x="'+(-extent)+'" y="'+(-extent)+'" width="'+(extent*2)+'" height="'+(extent*2)+'" rx="2"/>'+
  '<g class="map-grid">'+guides+'</g>'+terrain+
- '<circle class="map-sight" cx="'+from.x+'" cy="'+from.z+'" r="'+VISION+'"/>'+known+party.join('')+
+ '<circle class="map-sight" cx="'+from.x+'" cy="'+from.z+'" r="'+VISION+'"/>'+goals+known+party.join('')+
  '<path class="map-ruler" d="M-52 50v3m0-1.5h20m0-1.5v3"/><text x="-42" y="48.5" text-anchor="middle">20 m</text></svg>'+
  '<p class="map-key">白：自機　水色：僚機　赤：視認中　橙：最後の反応<br>開いた時点の戦況。未発見の敵は表示しません。</p>'
 }
@@ -379,7 +446,7 @@ function arenaSurface(floor){
 function paintGround(c,f){
  const surface=climate?.surface
  if(!surface)return
- const {pixels,dst,size}=surface,scale=max(1,Math.ceil(W/820)),w=Math.ceil(W/scale),h=Math.ceil(H/scale)
+ const {pixels,dst,size}=surface,scale=max(1,Math.ceil(W/(graphics.preset==='eco'?540:820))),w=Math.ceil(W/scale),h=Math.ceil(H/scale)
  const g=dst.getContext('2d')
  if(dst.width!==w||dst.height!==h){
   dst.width=w;dst.height=h;surface.frame=g.createImageData(w,h)
@@ -432,7 +499,11 @@ function weather(dt){
   d.node.visible=x*x+z*z<d.range2
  }
  const attr=dust.geometry.attributes.position,speed=[-1.14,-2.35,2.7][stage]
- for(let j=0;j<attr.count;j++){
+ const count=graphics.preset==='eco'?150:attr.count
+ dust.geometry.setDrawRange(0,count)
+ dust.visible=!reduceEffects()
+ if(!dust.visible){climate.flash.intensity=0;return}
+ for(let j=0;j<count;j++){
   const row=wind[j],t=clock*row[0]+j
   const y=((j*5.517+8+clock*speed*row[1])%17+17)%17
   const x=row[2]+sin(t)*(stage===1?4:1.4)
@@ -460,10 +531,10 @@ function airLight(){
  }
  const light=climate.flash
  if(light.intensity>.5)glow(light.position,'#'+light.color.getHexString(),1.8,min(.8,light.intensity*.05))
- climate.lamps.forEach((p,i)=>glow(p,['#ffad45','#88eaff','#ff6718'][stage],stage===1?3.8:2.35,.68+.17*sin(i+clock*(stage===2?9:2))))
- if(!renderer.isWebGLRenderer){
+ climate.lamps.forEach((p,i)=>glow(p,['#ffad45','#88eaff','#ff6718'][stage],stage===1?3.8:2.35,reduceEffects()?.68:.68+.17*sin(i+clock*(stage===2?9:2))))
+ if(!renderer.isWebGLRenderer&&dust.visible){
   const attr=dust.geometry.attributes.position
-  for(let j=0;j<attr.count;j++){
+  for(let j=0;j<dust.geometry.drawRange.count;j++){
    v.fromBufferAttribute(attr,j)
    const d2=v.distanceToSquared(eye)
    if(d2<1||d2>676)continue
@@ -1393,8 +1464,9 @@ function showroom(dt){
  let base=H-(H<520?59:89)
  label(machines[chosen]+'　／　'+(['立ち姿','移動',arts[chosen][slot][melee?'close':'name'],chosen===4?'満開・ハイパーモード':roles[chosen][3]][action]),W/2,base,17)
 }
-function resize(){W=ui.width=innerWidth;H=ui.height=innerHeight;if(cam){cam.aspect=W/H;cam.updateProjectionMatrix();renderer.setPixelRatio(min(1.5,devicePixelRatio));renderer.setSize(W,H,false);if(playing&&paused)draw(.001)}}onresize=resize;resize()
+function resize(){W=ui.width=innerWidth;H=ui.height=innerHeight;if(cam){cam.aspect=W/H;cam.updateProjectionMatrix();renderer.setPixelRatio(worldRatio(W,H,renderer.isWebGLRenderer));renderer.setSize(W,H,false);if(playing&&paused)draw(.001)}}onresize=resize;resize()
 let playing=false,paused=false,me=0,players=[],score,time,yaw=0,pitch=.115,keys={},dash=false,stick=null,look=null,touch=navigator.maxTouchPoints>0,hit=0,red=0,flash='',ft=0,client=false,peers=[],inputs={},events=[],last=0
+let operation=null
 const MAX_HP=140,REPAIR_CAP=28
 function damageHull(b,k,amount,pierce=false,floor=0){
  const lost=min(b.h-floor,amount)
@@ -1416,24 +1488,24 @@ function repairHull(p,dt){
 }
 function spawn(i){return {energy:[100,100,100],link:0,y:0,vy:0,grounded:true,jumpBuffer:0,grace:0,detach:0,wall:0,wallLeft:1.05,kx:0,kz:0,x:i<2?-10:10,z:i%2?-45:45,a:i%2?pi:0,h:MAX_HP,reserve:0,repairTick:0,breakTime:0,attack:2,casting:3,swing:-1,sp:0,buff:0,dead:0,pin:0,cool:0,shot:0,safe:1.6,run:0,cd:0}}
 function setupStage(studio=false){
- if(scene)scene.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.userData.baked&&m.material.map){m.material.map.dispose();m.material.dispose()}if(m===dust){m.material.map?.dispose();m.geometry.dispose();m.material.dispose()}})
+ if(scene)scene.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.userData.operationPaint&&m.geometry===geos.ring)m.material.dispose();if(m.userData.baked&&m.material.map){m.material.map.dispose();m.material.dispose()}if(m===dust){m.material.map?.dispose();m.geometry.dispose();m.material.dispose()}})
  effectsByShape.clear();courtDetails.length=0;terrainGrid=null;climate=null;actors=[];blocks=[];fx=[]
  build(studio)}
 function begin(){
  try{setupStage()}catch(e){renderer=null;dialog('3D描画を開始できません','<p>WebGL対応のブラウザで開いてください。</p>',[['戻る',home]]);return}
- entry=ENTRY;bolts=[];players=[0,1,2,3].map(spawn);score=[0,0];time=DURATION;playing=true;paused=false;menu.hidden=veil.hidden=true;yaw=players[me].a;pitch=.115;hit=red=0;events=[];reset();startSong();notice(maps[stage][0]+'　｜　112.6m四方　／　'+machines[team[me]]);tone(220,.5,.12,880);lock()
+ entry=ENTRY;bolts=[];players=[0,1,2,3].map(spawn);score=[0,0];time=DURATION;playing=true;if(operation)buildOperationMarks();paused=false;menu.hidden=veil.hidden=true;yaw=players[me].a;pitch=.115;hit=red=0;events=[];reset();startSong();notice(operation?operation.m.title:maps[stage][0]+'　｜　112.6m四方　／　'+machines[team[me]]);tone(220,.5,.12,880);lock()
 }
 // Optional in the headless battle/geometry harnesses.
 const controller=typeof padControls==='undefined'?null:padControls
 function gamepadHintsActive(){return !!controller?.active}
 function reset(){controller?.reset();focusId=-1;manualTime=hiddenTime=0;jump=skill=link=dash=scan=false;keys={};held=tap=-1;fingers={};stick=look=null}
 function lock(){if(!touch&&!gamepadHintsActive()&&navigator.userActivation?.isActive)try{ui.requestPointerLock?.()?.catch(()=>{})}catch{}}
-function home(){stopSong();playing=false;paused=false;reset();disconnect();menu.hidden=veil.hidden=true;menu.hidden=false;ctx.clearRect(0,0,W,H);document.exitPointerLock?.()}
+function home(){operation=null;stopSong();playing=false;paused=false;reset();disconnect();menu.hidden=veil.hidden=true;menu.hidden=false;ctx.clearRect(0,0,W,H);document.exitPointerLock?.()}
 $('npc').onclick=()=>{disconnect();begin()}
 function notice(t){flash=t;ft=1.65}
 let showFPS=false,fpsSince=0,fpsFrames=0,fpsText='…'
-function pause(){if(!playing||!veil.hidden)return;reset();paused=!client&&!peers.length;mix();dialog('対戦メニュー',paused?'':'<p>オンライン対戦は進行中です。</p>',[['再開',()=>{veil.hidden=true;paused=false;mix();lock()}],['操作一覧',()=>controlsHelp(true)],['戦場全図',()=>tacticalHelp(true)],['FPS表示を'+(showFPS?'オフ':'オン'),()=>{showFPS=!showFPS;fpsSince=0;fpsText='…';veil.hidden=true;paused=false;mix();lock()}],['タイトルへ',home]])}
-function end(){stopSong();
+function pause(){if(!playing||!veil.hidden)return;reset();paused=!client&&!peers.length;mix();dialog('対戦メニュー',paused?'':'<p>オンライン対戦は進行中です。</p>',[['再開',()=>{veil.hidden=true;paused=false;mix();lock()}],['操作一覧',()=>controlsHelp(true)],['戦場全図',()=>tacticalHelp(true)],['描画設定',()=>graphicsMenu(true)],['FPS表示を'+(showFPS?'オフ':'オン'),()=>{showFPS=!showFPS;fpsSince=0;fpsText='…';veil.hidden=true;paused=false;mix();lock()}],['タイトルへ',home]])}
+function end(){if(operation){endOperation();return}stopSong();
  playing=false;reset();let diff=score[me%2]-score[1-me%2];tone(diff>0?330:220,.8,.12,diff>0?990:75)
  dialog(diff===0?'引き分け':diff>0?'勝利　／　夕焼けを奪った':'敗北　／　日没', '<h2 style="color:#51faff">蒼組 '+score[0]+'　<span style="color:#ff6845">朱組 '+score[1]+'</span></h2>'+(client?'<p>親の再戦操作を待っています。</p>':''),[...client?[]:[['再戦',startHost],...peers.length?[]:[['機体・ステージ変更',()=>{home();selectMode('npc')}]]],['タイトルへ',home]])
 }
@@ -1814,7 +1886,7 @@ function travel(p,q,dt,bot,i){
    if(i===me)tone(wall?390:160,.19,.059,wall?1150:590,'triangle')
    wall=null
   }
-  let spec=specs[team[i]],speed=p.stun?0:p.link?29:p.cd?spec[3]:p.pin?0:p.low?2.35:p.guard?3.6:spec[2]*(bot?.76:1)*(team[i]===1&&!p.grounded?1.17:hyper(i)?1.2:1),stride=speed*mobility(p),vx=mx*stride,vz=mz*stride
+  let spec=specs[team[i]],speed=p.stun?0:p.link?29:p.cd?spec[3]:p.pin?0:p.low?2.35:p.guard?3.6:spec[2]*(bot?.76:1)*(team[i]===1&&!p.grounded?1.17:hyper(i)?1.2:1),stride=speed*mobility(p)*(operation&&i===0&&operation.carry&&!p.cd?ShadowOps.kit[operation.k][4]:1),vx=mx*stride,vz=mz*stride
   p.wall=0
   if(wall){
    let {nx,nz}=wall
@@ -1940,7 +2012,8 @@ function inView(p,b){
 function spotted(i,j){
  return inView(players[i],players[j])||inView(players[i^2],players[j])
 }
-function scanReadyIn(p){return p.sweep?max(0,SWEEP_CD-(p.sweep.at-time)):0}
+function sweepCooldown(p){return operation&&p===players[0]?ShadowOps.kit[operation.k][2]:SWEEP_CD}
+function scanReadyIn(p){return p.sweep?max(0,sweepCooldown(p)-(p.sweep.at-time)):0}
 function reportSweep(p){
  const n=p.sweep.count
  notice(n?'索敵　'+n+'機を確認':'索敵　反応なし')
@@ -1956,7 +2029,7 @@ function scanArea(i){
   p.sweep.count++
   book[j]={x:b.x,z:b.z,at:time,live:false}
  }
- if(i===me)reportSweep(p)
+ if(i===me){reportSweep(p);if(operation&&i===0&&ShadowOps.ping(operation,p))notice(operation.signal)}
 }
 function observe(){
  for(let i=0;i<2;i++){
@@ -2153,7 +2226,7 @@ function chargeLight(b,k){
 }
 function effect([i,x,y,z,X,Y,Z,j,pin,kill,kind,slot]){
  let a=new V(x,y,z),b=new V(X,Y,Z),k=team[i],c=roles[k][5]
- if(climate&&['beam','impact','strike','lava','skill'].includes(kind)){
+ if(climate&&!reduceEffects()&&['beam','impact','strike','lava','skill'].includes(kind)){
   const l=climate.flash
   l.position.copy(kind==='beam'?a:b);l.position.y+=.55
   l.color.set(kind==='lava'?'#ff7117':c);l.intensity=kill?26:kind==='impact'?10:17
@@ -2241,7 +2314,7 @@ function ai(p,i){
   const r=gap(p,t)
   if(r<near){near=r;b=t}
  })
- if(!b)return searchLane(p,i)
+ if(!b)return operation?operationMove(p,i):searchLane(p,i)
  let a=atan2(b.x-p.x,p.z-b.z)
  let ledge=surface(p.x+sin(a)*1.7,p.z-cos(a)*1.7,.33)
  let hop=p.grounded&&(ledge>p.y+.2||near<14&&sin(time*2.25+i*1.7)>.987)||p.wall&&p.wallLeft<.56
@@ -2250,6 +2323,7 @@ function ai(p,i){
 function step(dt){
  time-=dt;if(finished())return
  if(stage===2)volcano()
+ if(operation){const before=operation.signal;ShadowOps.step(operation,players,dt);if(before!==operation.signal&&operation.signal)notice(operation.signal);if(finished())return}
  const commands=players.map((p,i)=>{
   if(p.dead)return
   const bot=i!==0&&!inputs[i],q=i===0?control():bot?ai(p,i):inputs[i]
@@ -2312,7 +2386,7 @@ function step(dt){
 function label(s,x,y,size=16,c='white'){ctx.textAlign='center';ctx.font='bold '+size+'px system-ui';ctx.fillStyle=c;ctx.shadowColor='#14091f';ctx.shadowBlur=5;ctx.fillText(s,x,y);ctx.shadowBlur=0}
 function circle(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke()}
 const REPAIR=5,WIN=8,DURATION=180
-const finished=()=>time<=0||max(...score)>=WIN
+const finished=()=>operation?ShadowOps.finish(operation,score,time)!==null:time<=0||max(...score)>=WIN
 // Bake a neutral pose into rigid clusters. Each socket has its own arc and latch time.
 const WEAVE=1.86,BREAK=1.18
 const unit=x=>clamp(x,0,1),ease=x=>{x=unit(x);return x*x*(3-2*x)}
@@ -2502,7 +2576,7 @@ function minimap(){
  ctx.fillStyle=cd?'#bedaf11c':'#69f5d429'
  ctx.fillRect(-half,half,size,footer-2)
  ctx.fillStyle=cd?'#b6bff8':'#7bf8da'
- ctx.fillRect(-half+3,half,(size-6)*(1-cd/SWEEP_CD),2)
+ ctx.fillRect(-half+3,half,(size-6)*(1-cd/sweepCooldown(own)),2)
  label(cd?'索敵 '+Math.ceil(cd)+'秒':typeof gamepadHintsActive==='function'&&gamepadHintsActive()?'X / □　索敵':touch?'タップで索敵':'Q　索敵',0,half+footer*.71,min(14,size/6.5),cd?'#d0d9ef':'#95ffe2')
  ctx.beginPath();ctx.rect(-half,-half,size,size);ctx.clip()
  ctx.fillStyle='#cbd5ed2e'
@@ -2552,6 +2626,9 @@ function minimap(){
   ctx.fillStyle=alert?'#fff2a0':enemy?'#ff776e':i===me?'#fff':'#60f6eb';ctx.fill()
   ctx.restore()
  }
+ if(operation)for(const a of operationMarkers()){
+  const x=a.x*scale,z=a.z*scale;circle(x,z,max(3,a.r*scale),a.color);label(a.label,x,z-5,9,a.color)
+ }
  marker(me^2)
  for(const active of [false,true])for(const i of [me^1,me^3])if((!!book[i]?.live&&players[i].lockId===me)===active)marker(i)
  marker(me)
@@ -2569,7 +2646,7 @@ function draw(dt){
  if(p.dead){cut=null;alerts=[];a=players[watch].a;ft=0}
  cam.position.copy(pos);cam.lookAt(pos.clone().add(d));cam.updateMatrixWorld();sky.position.copy(pos);weather(dt)
  animateField();ctx.clearRect(0,0,W,H);hit-=dt;red-=dt;ft-=dt
- if(red>0){let g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,hypot(W,H)/2);g.addColorStop(.48,'transparent');g.addColorStop(1,'rgba(255,31,0,'+red*2.7+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+ if(red>0){let g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,hypot(W,H)/2);g.addColorStop(.48,'transparent');g.addColorStop(1,'rgba(255,31,0,'+red*(reduceEffects()?.85:2.7)+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
  for(let b of bolts){
   if(!nearbyBolt(me,b))continue
   const o=new V().copy(b.o),s=b.s===2?.3:.17,c=roles[b.k][5]
@@ -2639,6 +2716,7 @@ function draw(dt){
  else if(i%2!==me%2){let angle=atan2(b.x-p.x,p.z-b.z)-a;label(sin(angle)>0?'▶':'◀',sin(angle)>0?W-16:16,H*.46,20,c)}
  })
  updateParticles(dt)
+ if(operation)updateOperationMarks()
  renderScene(cinema?.inward?cinema:null)
  if(!cinema)airLight()
  if(cinema)ritualArt(cinema)
@@ -2658,8 +2736,9 @@ function draw(dt){
  }
  ctx.save();if(touch&&!p.dead){const narrow=W<12*r+165;ctx.translate(narrow?2.72*r:x,narrow?H-5.35*r:H-47);const zoom=narrow?min(.72,r/43):.72;ctx.scale(zoom,zoom);ctx.translate(-x,0)}
  ctx.fillStyle='#090a1ad6';ctx.fillRect(x-109,9,218,49)
- label(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),x,41,22);score.forEach((n,i)=>label(n,x+(i?78:-78),44,31,colors[i]))
+ label(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),x,41,22);(operation?operationScore():score).forEach((n,i)=>label(n,x+(i?78:-78),44,31,colors[i]))
  ctx.restore();label('Ⅱ',W-24,touch?76:38,24)
+ if(operation&&!p.dead&&!cut)drawOperationHints()
  if(!p.dead&&ft>0&&!cut)label(flash,x,touch?119:86,18,'#ffe29b')
  let col=colors[me%2]
  if(p.dead){
@@ -2916,7 +2995,7 @@ function harm(i,j,dmg,pin,pierce=false){
  let b=players[j];if(b.safe||b.dive||b.dead||finished())return false
  damageHull(b,team[j],Math.round(dmg*(pierce?1:specs[team[j]][1]*(b.buff&&team[j]===2?.5:1))),pierce)
  b.pin=max(b.pin,pin)
- if(!b.h){b.wind=null;b.dead=REPAIR;score[i%2]++;return true}return false}
+ if(!b.h){b.wind=null;b.dead=REPAIR;score[i%2]++;if(operation)ShadowOps.kill(operation,i%2,j);return true}return false}
 function cast(i,q={}){
  let p=players[i],k=team[i]
  if(k===1&&!launchDive(i,q)){if(i===me)notice('空中・全ゲージ100・地上の敵を捕捉');return}
@@ -2971,7 +3050,11 @@ function software(){
  }
  let h=outline;h.length=0
  for(let i=0;i<2;i++){let k=h.length;for(let j=0;j<v.length;j++){const p=v[i?v.length-1-j:j];while(h.length>k+1&&cross(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop()}return h}
- return {setPixelRatio(){},setSize(w,h){canvas.width=w;canvas.height=h},render(){
+ let ratio=1
+ return {setPixelRatio(r){ratio=r},setSize(w,h){
+  canvas.width=max(1,Math.floor(w*ratio));canvas.height=max(1,Math.floor(h*ratio))
+  c.setTransform(canvas.width/max(1,w),0,0,canvas.height/max(1,h),0,0)
+ },render(){
  scene.updateMatrixWorld()
  let f=H/1.274;c.clearRect(0,0,W,H)
  function project(v){let k=f/-v.z;return {x:W/2+v.x*k,y:H/2-v.y*k}}
